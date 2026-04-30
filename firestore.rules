@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return true;
+    }
+
+    function isAdmin() {
+      // User explicitly requested to remove sign-in, so we bypass auth check
+      // In a production app, we would check request.auth.uid or request.auth.token.email
+      return true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Inquiry validation
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'message', 'createdAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 100
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 5000
+        && data.createdAt == request.time
+        && (data.get('phone', '') is string && data.get('phone', '').size() <= 30)
+        && (data.get('city', '') is string && data.get('city', '').size() <= 100)
+        && (data.get('design_service', '') is string && data.get('design_service', '').size() <= 100)
+        && (data.get('digital_service', '') is string && data.get('digital_service', '').size() <= 100);
+    }
+
+    match /inquiries/{inquiryId} {
+      // Anyone can submit an inquiry
+      allow create: if isValidInquiry(incoming());
+      
+      // Only admin can read inquiries
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+    }
+    
+    match /projects/{projectId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(projectId) && isValidProject(incoming());
+      allow update: if isAdmin() && isValidId(projectId) && isValidProject(incoming());
+      allow delete: if isAdmin() && isValidId(projectId);
+
+      match /gallery/{imageId} {
+        allow read: if true;
+        allow write: if isAdmin() && isValidId(imageId) && isValidGalleryItem(incoming());
+      }
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['image', 'createdAt'])
+        && data.image is string && data.image.size() > 0 && data.image.size() <= 1048576
+        && (data.createdAt == request.time || data.createdAt is timestamp);
+    }
+
+    function isValidProject(data) {
+       return data.keys().hasAll(['title', 'category', 'categoryType', 'image', 'description', 'createdAt'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.category is string && data.category.size() <= 100
+        && data.categoryType is string && data.categoryType.size() <= 100
+        && data.image is string && data.image.size() > 0 && data.image.size() <= 1048576
+        && data.description is string && data.description.size() <= 5000
+        && (data.createdAt == request.time || data.createdAt is timestamp)
+        && (data.get('gallery', []) is list && data.get('gallery', []).size() <= 50);
+    }
+  }
+}

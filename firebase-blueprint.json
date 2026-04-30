@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "Portfolio project item",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "categoryType": { "type": "string" },
+        "image": { "type": "string" },
+        "description": { "type": "string" },
+        "gallery": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "categoryType", "image", "description", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "User contact inquiry",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the inquirer" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "phone": { "type": "string", "description": "Contact number" },
+        "city": { "type": "string", "description": "City of residence" },
+        "design_service": { "type": "string", "description": "Selected design service" },
+        "digital_service": { "type": "string", "description": "Selected digital service" },
+        "message": { "type": "string", "description": "Project details or message" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the inquiry was sent" }
+      },
+      "required": ["name", "email", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Collection of portfolio projects"
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": "Inquiry",
+      "description": "User submitted inquiries"
+    }
+  }
+}
